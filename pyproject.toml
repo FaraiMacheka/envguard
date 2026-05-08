@@ -29,7 +29,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "ruff", "mypy"]
+dev = ["pytest", "pytest-cov", "ruff>=0.7", "mypy"]
 
 [project.scripts]
 envguard = "envguard.cli:main"
@@ -48,7 +48,7 @@ target-version = "py38"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM"]
-ignore = ["UP006", "UP007", "UP035"]
+ignore = ["UP006", "UP007", "UP035", "UP045"]
 
 [tool.mypy]
 strict = true
