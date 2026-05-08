@@ -1,0 +1,44 @@
+# Test schema fixture
+
+[DATABASE_URL]
+type     = "url"
+required = true
+description = "PostgreSQL connection string"
+
+[PORT]
+type     = "int"
+required = true
+range    = [1024, 65535]
+
+[DEBUG]
+type     = "bool"
+required = false
+default  = "false"
+
+[JWT_SECRET]
+type        = "str"
+required    = true
+secret      = true
+min_length  = 32
+
+[ALLOWED_HOSTS]
+type      = "list"
+required  = false
+default   = "localhost"
+
+[LOG_LEVEL]
+type    = "str"
+required = false
+choices = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+default = "INFO"
+
+[RETRY_COUNT]
+type    = "int"
+required = false
+default = "3"
+range   = [1, 10]
+
+[API_BASE_URL]
+type     = "url"
+required = true
+schemes  = ["https"]
