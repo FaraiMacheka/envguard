@@ -1,7 +1,13 @@
 # EnvGuard v1.0.0 Release Checklist
 
-Status of the work needed to ship `envguard` to PyPI as a production-ready
-package. Items marked `[x]` are done; `[ ]` are outstanding.
+**Status: shipped 2026-05-11.**
+[PyPI](https://pypi.org/project/dotenv-lint/1.0.0/) ·
+[Release notes](https://github.com/FaraiMacheka/envguard/releases/tag/v1.0.0) ·
+[Tag](https://github.com/FaraiMacheka/envguard/tree/v1.0.0)
+
+Historical record of the work that took `envguard` from spec to a
+production-ready package on PyPI. Items marked `[x]` are done; `[ ]` items
+are post-release follow-ups that did not block v1.0.0.
 
 ## Done
 
@@ -29,7 +35,7 @@ package. Items marked `[x]` are done; `[ ]` are outstanding.
 - [x] `LICENSE` (MIT)
 - [x] `CLAUDE.md` (architecture / contributor guide for AI assistants)
 
-## To do before publishing
+## Pre-release work (completed)
 
 ### Tests & coverage
 - [x] Coverage at 98% (124 tests, all passing). Live code paths covered; remaining 19 lines are defensive/unreachable (cli help fallthrough, urlparse exception in scaffold, env fallback dead branch, `_strip_toml_inline_comment` for a quoted-key form the parser doesn't accept)
@@ -68,7 +74,7 @@ package. Items marked `[x]` are done; `[ ]` are outstanding.
 - [x] Re-triggered `release.yml` with `target=testpypi` after registering the account-level pending publisher and installed `dotenv-lint==1.0.0` from TestPyPI before tagging `v1.0.0`
 
 ### Post-release follow-ups (not blockers)
-- [ ] Publish a GitHub Release with notes mirroring the CHANGELOG entry
+- [x] Publish a GitHub Release with notes mirroring the CHANGELOG entry — https://github.com/FaraiMacheka/envguard/releases/tag/v1.0.0
 - [ ] Add a `docs/` site or expand README with the JSON schema example and `load_and_validate()` usage
 - [ ] Announce — submit to Awesome Python / r/Python / appropriate channels
 - [ ] Open tracking issues for v1.1 spec items not yet implemented (python-dotenv `dotenv_values()` interop, GitHub Actions example workflow as a separate doc)
