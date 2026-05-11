@@ -145,3 +145,160 @@ def test_parse_schema_json(tmp_path: Path) -> None:
     assert foo is not None
     assert foo.type == "int"
     assert foo.range == [1.0, 5.0]
+
+
+# ---------------------------------------------------------------------------
+# ParsedEnv / Schema convenience methods
+# ---------------------------------------------------------------------------
+
+
+def test_parsed_env_keys_method() -> None:
+    parsed = parse_env_text("FOO=1\nBAR=2\n")
+    assert parsed.keys() == ["FOO", "BAR"]
+
+
+def test_schema_keys_method(tmp_path: Path) -> None:
+    p = tmp_path / "schema.json"
+    p.write_text('{"A":{"type":"str"},"B":{"type":"int"}}', encoding="utf-8")
+    schema = parse_schema_file(p)
+    assert schema.keys() == ["A", "B"]
+
+
+# ---------------------------------------------------------------------------
+# Quoted value edge cases
+# ---------------------------------------------------------------------------
+
+
+def test_parse_env_unterminated_quote_preserves_raw() -> None:
+    parsed = parse_env_text('FOO="never-closes\n')
+    assert parsed.as_dict() == {"FOO": '"never-closes'}
+
+
+# ---------------------------------------------------------------------------
+# Schema builder error and full constraint coverage
+# ---------------------------------------------------------------------------
+
+
+def test_schema_builder_rejects_non_dict_body(tmp_path: Path) -> None:
+    p = tmp_path / "schema.json"
+    p.write_text('{"FOO": "not-a-table"}', encoding="utf-8")
+    with pytest.raises(EnvGuardParseError):
+        parse_schema_file(p)
+
+
+def test_schema_builder_handles_all_fields(tmp_path: Path) -> None:
+    p = tmp_path / "schema.json"
+    p.write_text(
+        '{"FOO":{"type":"path","required":true,"secret":false,'
+        '"description":"d","default":"x","choices":["a","b"],'
+        '"range":[0,10],"schemes":["https"],"min_length":1,'
+        '"max_length":99,"must_exist":true,"custom_field":"kept"}}',
+        encoding="utf-8",
+    )
+    schema = parse_schema_file(p)
+    foo = schema.get("FOO")
+    assert foo is not None
+    assert foo.description == "d"
+    assert foo.default == "x"
+    assert foo.choices == ["a", "b"]
+    assert foo.schemes == ["https"]
+    assert foo.min_length == 1
+    assert foo.max_length == 99
+    assert foo.must_exist is True
+    assert foo.extra == {"custom_field": "kept"}
+
+
+def test_schema_builder_default_none_stays_none(tmp_path: Path) -> None:
+    p = tmp_path / "schema.json"
+    p.write_text('{"FOO":{"type":"str","default":null}}', encoding="utf-8")
+    schema = parse_schema_file(p)
+    foo = schema.get("FOO")
+    assert foo is not None
+    assert foo.default is None
+
+
+# ---------------------------------------------------------------------------
+# TOML subset — header / structure errors
+# ---------------------------------------------------------------------------
+
+
+def test_toml_empty_table_header_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="empty table header"):
+        parse_toml_subset("[]\n")
+
+
+def test_toml_duplicate_table_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="duplicate table"):
+        parse_toml_subset("[A]\n[A]\n")
+
+
+def test_toml_line_without_equals_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="expected 'key = value'"):
+        parse_toml_subset("[A]\nbroken_no_equals\n")
+
+
+def test_toml_invalid_key_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="invalid key"):
+        parse_toml_subset('[A]\n1bad = "x"\n')
+
+
+def test_toml_duplicate_key_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="duplicate key"):
+        parse_toml_subset('[A]\nx = "1"\nx = "2"\n')
+
+
+# ---------------------------------------------------------------------------
+# TOML subset — value parsing
+# ---------------------------------------------------------------------------
+
+
+def test_toml_empty_value_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="empty value"):
+        parse_toml_subset("[A]\nx =\n")
+
+
+def test_toml_literal_string_value() -> None:
+    raw = parse_toml_subset("[A]\nname = 'literal\\nstays'\n")
+    assert raw["A"]["name"] == "literal\\nstays"
+
+
+def test_toml_float_value() -> None:
+    raw = parse_toml_subset("[A]\nratio = 1.5\n")
+    assert raw["A"]["ratio"] == 1.5
+
+
+def test_toml_unparseable_value_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="cannot parse value"):
+        parse_toml_subset("[A]\nx = not_a_thing\n")
+
+
+def test_toml_unterminated_basic_string_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="unterminated basic string"):
+        parse_toml_subset('[A]\nx = "no-close\n')
+
+
+def test_toml_unterminated_literal_string_rejected() -> None:
+    with pytest.raises(
+        EnvGuardParseError, match="unterminated literal string"
+    ):
+        parse_toml_subset("[A]\nx = 'no-close\n")
+
+
+def test_toml_unterminated_array_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="unterminated array"):
+        parse_toml_subset("[A]\nx = [1, 2\n")
+
+
+def test_toml_empty_array() -> None:
+    raw = parse_toml_subset("[A]\nx = []\n")
+    assert raw["A"]["x"] == []
+
+
+def test_toml_array_of_literal_strings() -> None:
+    raw = parse_toml_subset("[A]\nx = ['a', 'b']\n")
+    assert raw["A"]["x"] == ["a", "b"]
+
+
+def test_toml_nested_arrays_parse() -> None:
+    raw = parse_toml_subset("[A]\nx = [[1, 2], [3]]\n")
+    assert raw["A"]["x"] == [[1, 2], [3]]

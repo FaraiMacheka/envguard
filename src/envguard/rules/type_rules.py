@@ -72,7 +72,7 @@ def check_bool(value: str, entry: SchemaEntry) -> CheckResult:
 def check_url(value: str, entry: SchemaEntry) -> CheckResult:
     try:
         parsed = urlparse(value)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError):  # pragma: no cover - defensive
         return (
             "INVALID_URL",
             f"{entry.key} is not a valid URL: {value!r}",
@@ -214,13 +214,4 @@ def check_constraints(value: str, entry: SchemaEntry) -> CheckResult:
             f"Shorten {entry.key} to at most {entry.max_length} characters",
         )
 
-    return None
-
-
-def coerce_bool(value: str) -> Optional[bool]:
-    v = value.strip().lower()
-    if v in _BOOL_TRUE:
-        return True
-    if v in _BOOL_FALSE:
-        return False
     return None

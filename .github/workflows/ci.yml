@@ -52,4 +52,4 @@ jobs:
       - name: Install package
         run: pip install -e ".[dev]"
       - name: pytest
-        run: pytest --cov=envguard --cov-report=term-missing
+        run: pytest --cov=envguard --cov-report=term-missing --cov-fail-under=97

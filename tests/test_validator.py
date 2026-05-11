@@ -169,3 +169,51 @@ def test_empty_value_warning(tmp_path: Path) -> None:
     result = validate(env_file=env, check_secrets=False)
     codes = {w.code for w in result.warnings}
     assert "EMPTY_VALUE" in codes
+
+
+def test_validate_no_schema_runs_secret_heuristics(tmp_path: Path) -> None:
+    env = tmp_path / ".env"
+    env.write_text("JWT_TOKEN=password\nPLAIN=ok\n", encoding="utf-8")
+    result = validate(env_file=env, check_secrets=True)
+    codes = {(w.key, w.code) for w in result.warnings}
+    assert any(k == "JWT_TOKEN" and c == "WEAK_SECRET" for k, c in codes)
+
+
+def test_validate_example_file_missing_raises_parse_error(
+    tmp_path: Path,
+) -> None:
+    from envguard.parser import EnvGuardParseError
+
+    env = tmp_path / ".env"
+    env.write_text("FOO=1\n", encoding="utf-8")
+    with pytest.raises(EnvGuardParseError, match="example file not found"):
+        validate(env_file=env, example=tmp_path / "missing.example")
+
+
+def test_validate_exit_on_fail_calls_sys_exit(tmp_path: Path) -> None:
+    env = tmp_path / ".env"
+    env.write_text("PORT=eighty\n", encoding="utf-8")
+    schema = tmp_path / "schema.toml"
+    schema.write_text(
+        '[PORT]\ntype = "int"\nrequired = true\n', encoding="utf-8"
+    )
+    with pytest.raises(SystemExit) as exc:
+        validate(env_file=env, schema=schema, exit_on_fail=True)
+    assert exc.value.code == 1
+
+
+def test_load_and_validate_exit_on_fail_calls_sys_exit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text("PORT=eighty\n", encoding="utf-8")
+    schema = tmp_path / "schema.toml"
+    schema.write_text(
+        '[PORT]\ntype = "int"\nrequired = true\n', encoding="utf-8"
+    )
+    monkeypatch.delenv("PORT", raising=False)
+    with pytest.raises(SystemExit) as exc:
+        load_and_validate(
+            env_file=env, schema=schema, exit_on_fail=True, check_secrets=False
+        )
+    assert exc.value.code == 1

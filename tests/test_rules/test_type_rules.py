@@ -136,3 +136,13 @@ def test_min_and_max_length() -> None:
 def test_unknown_type() -> None:
     res = check_type("x", _entry(type="banana"))
     assert res is not None and res[0] == "TYPE_MISMATCH"
+
+
+def test_range_skipped_for_non_numeric_value() -> None:
+    # Defensive: if a caller invokes check_constraints on a non-numeric value
+    # with a numeric range, the range check is skipped (the upstream type
+    # check is responsible for flagging the type mismatch).
+    res = check_constraints(
+        "not-a-number", _entry(type="int", range=[1.0, 10.0])
+    )
+    assert res is None

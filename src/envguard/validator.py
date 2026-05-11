@@ -17,7 +17,6 @@ from .parser import (
     EnvGuardParseError,
     ParsedEnv,
     Schema,
-    SchemaEntry,
     parse_env_file,
     parse_schema_file,
 )
@@ -356,7 +355,3 @@ __all__ = [
     "scan_secrets",
     "validate",
 ]
-
-
-def _entry_must_check_secret(entry: SchemaEntry) -> bool:
-    return entry.secret
