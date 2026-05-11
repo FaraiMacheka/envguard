@@ -7,13 +7,15 @@ dependencies — pure Python 3.8+.
 ## Install
 
 ```bash
-pip install py-envguard
+pip install dotenv-lint
 # dev tools
 pip install -e .[dev]
 ```
 
-> The PyPI distribution is named **`py-envguard`** (the bare name was
-> taken). The import name and CLI command stay `envguard`.
+> The PyPI distribution is named **`dotenv-lint`** because `envguard`
+> and similar variants were taken / blocked by PyPI's name-similarity
+> filter. The import name (`envguard`) and CLI command (`envguard`)
+> are unchanged.
 
 ## Quick start
 

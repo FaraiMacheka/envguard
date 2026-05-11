@@ -8,8 +8,8 @@ name: Release
 #   1. Create GitHub environments named "pypi" and "testpypi"
 #      (Settings -> Environments).
 #   2. On https://pypi.org and https://test.pypi.org, add a "pending publisher"
-#      for the py-envguard project pointing at:
-#        PyPI project = py-envguard
+#      for the dotenv-lint project pointing at:
+#        PyPI project = dotenv-lint
 #        owner        = FaraiMacheka
 #        repository   = envguard
 #        workflow     = release.yml
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/py-envguard
+      url: https://test.pypi.org/p/dotenv-lint
     permissions:
       id-token: write
     steps:
@@ -86,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/py-envguard
+      url: https://pypi.org/p/dotenv-lint
     permissions:
       id-token: write
     steps:
