@@ -3,25 +3,6 @@
 Status of the work needed to ship `envguard` to PyPI as a production-ready
 package. Items marked `[x]` are done; `[ ]` are outstanding.
 
-> ## Resume here
->
-> **Parked on:** TestPyPI dry-run failed with `400 Non-user identities cannot
-> create new projects` — the OIDC handshake worked, so the pending publisher
-> trust is wired up, but the **PyPI Project Name** field in the pending
-> publisher does not match the metadata name `dotenv-lint`.
->
-> **First action on resume:**
-> 1. Open https://test.pypi.org/manage/account/publishing/ and confirm the
->    pending publisher row for `release.yml` on `FaraiMacheka/envguard` has
->    **PyPI Project Name = `dotenv-lint`** (exact: lowercase, hyphen). If it
->    reads `envguard`, `py-envguard`, `dotenv_lint`, etc., delete and re-add.
-> 2. Apply the same fix at https://pypi.org/manage/account/publishing/
->    (environment `pypi` instead of `testpypi`).
-> 3. Re-trigger the TestPyPI publish: GitHub web UI → Actions → Release →
->    Run workflow → target=`testpypi`.
-> 4. Once green, follow the **Manual release dry-run** section below, then
->    tag `v1.0.0` to trigger the PyPI publish.
-
 ## Done
 
 ### Library core
@@ -62,7 +43,7 @@ package. Items marked `[x]` are done; `[ ]` are outstanding.
 - [x] `[project.urls]` includes `Changelog`
 - [x] `Development Status :: 4 - Beta` (was `5 - Production/Stable` — dropped pending first real-world usage)
 - [x] `python_requires = ">=3.8"` matches CI matrix
-- [ ] Build sdist + wheel locally (`python -m build`) and inspect contents to confirm no stray cache files are shipped
+- [x] Build sdist + wheel locally (`python -m build`) and inspect contents to confirm no stray cache files are shipped (also covered by the dry-run build below)
 
 ### Release artefacts
 - [x] `CHANGELOG.md` with the v1.0.0 entry (Keep a Changelog format)
@@ -76,15 +57,15 @@ package. Items marked `[x]` are done; `[ ]` are outstanding.
 - [x] `release.yml` workflow: builds on tag push, publishes to PyPI via OIDC trusted publishing; manual dispatch publishes to TestPyPI
 - [x] PyPI distribution name decided: **`dotenv-lint`** (`envguard` is taken; `py-envguard` was rejected by PyPI's name-similarity filter). Import name + CLI command stay as `envguard`.
 - [x] GitHub environments `pypi` and `testpypi` created (Settings → Environments). Confirmed working — the workflow reached the `pypa/gh-action-pypi-publish` step.
-- [~] Pending publishers registered on https://pypi.org and https://test.pypi.org — OIDC trust works, but the *PyPI Project Name* field on at least one entry does not match `dotenv-lint`. Fix per the **Resume here** block above before the next attempt.
+- [x] Pending publishers registered on https://pypi.org and https://test.pypi.org for project `dotenv-lint` — account-level pending publisher entries (not project-scoped to the old `py-envguard` slot on TestPyPI). TestPyPI dry-run upload succeeded.
 - [ ] Tag-protection rule on `v*` tags so only maintainers can trigger a publish
 
 ### Manual release dry-run
 - [x] Build sdist + wheel locally — `python -m build` produces `dotenv_lint-1.0.0-py3-none-any.whl` and `.tar.gz`; wheel contents inspected, no stray cache files
-- [ ] In a clean venv: `pip install dist/dotenv_lint-1.0.0-py3-none-any.whl`, then run `envguard validate` against the fixture `.env` to confirm the entry point works post-install
-- [ ] Confirm `python -c "from envguard import validate, load_and_validate, compare, scan_secrets"` succeeds — public API is importable from a fresh install
-- [ ] Confirm running on Python 3.8 (the floor) — easiest via `uv` or `pyenv`
-- [ ] After fixing the pending-publisher name, re-trigger `release.yml` with `target=testpypi` and install with `pip install -i https://test.pypi.org/simple/ dotenv-lint==1.0.0` before tagging `v1.0.0`
+- [x] In a clean venv: installed `dotenv-lint==1.0.0` from TestPyPI and ran `envguard validate` against `tests/fixtures/valid.env` (exit 0) and `invalid.env` (exit 1) — entry point works post-install
+- [x] Confirmed `python -c "from envguard import validate, load_and_validate, compare, scan_secrets"` succeeds — public API importable from a fresh install
+- [ ] Confirm running on Python 3.8 (the floor) — local smoke was on 3.10; CI matrix already exercises 3.8 on Linux
+- [x] Re-triggered `release.yml` with `target=testpypi` after registering the account-level pending publisher and installed `dotenv-lint==1.0.0` from TestPyPI before tagging `v1.0.0`
 
 ### Post-release follow-ups (not blockers)
 - [ ] Publish a GitHub Release with notes mirroring the CHANGELOG entry
@@ -95,5 +76,5 @@ package. Items marked `[x]` are done; `[ ]` are outstanding.
 
 ## Open questions
 
-- Whether to ship as `1.0.0` directly or cut `1.0.0rc1` first via TestPyPI
-  (TestPyPI dry-run not yet completed — see **Resume here**)
+- ~~Whether to ship as `1.0.0` directly or cut `1.0.0rc1` first via TestPyPI~~
+  Resolved: shipping `1.0.0` directly. TestPyPI dry-run of `dotenv-lint==1.0.0` succeeded (install, CLI entry point, public API import all verified).
