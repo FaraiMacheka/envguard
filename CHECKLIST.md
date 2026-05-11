@@ -38,43 +38,42 @@ package. Items marked `[x]` are done; `[ ]` are outstanding.
 - [x] Smoke-test the four exit codes (`0`, `1`, `2`, `3`) from the CLI in `test_cli.py`
 
 ### Packaging metadata
-- [ ] Replace placeholder URLs in `pyproject.toml` (`https://github.com/yourname/envguard`) with the real repo
-- [ ] Replace placeholder author (`EnvGuard Contributors`) with real name/email
-- [ ] Add `[project.urls]` entries for `Changelog` and `Documentation` once those exist
-- [ ] Decide on `Development Status` classifier — currently `5 - Production/Stable`; only keep if we are confident at v1.0.0, otherwise drop to `4 - Beta`
-- [ ] Verify `python_requires` and classifiers match the CI matrix
-- [ ] Build sdist + wheel locally (`python -m build`) and inspect contents with `tar -tf` / `unzip -l` to confirm no stray cache files are shipped
+- [x] Real URLs in `pyproject.toml` (`https://github.com/FaraiMacheka/envguard`)
+- [x] Real author + email (`Farai Macheka <farai.m.macheka@gmail.com>`)
+- [x] `[project.urls]` includes `Changelog`
+- [x] `Development Status :: 4 - Beta` (was `5 - Production/Stable` — dropped pending first real-world usage)
+- [x] `python_requires = ">=3.8"` matches CI matrix
+- [ ] Build sdist + wheel locally (`python -m build`) and inspect contents to confirm no stray cache files are shipped
 
 ### Release artefacts
-- [ ] `CHANGELOG.md` with the v1.0.0 entry (Keep a Changelog format)
+- [x] `CHANGELOG.md` with the v1.0.0 entry (Keep a Changelog format)
+- [x] `SECURITY.md` (private disclosure + threat-model notes about values leaking into error messages)
+- [x] `.pre-commit-hooks.yaml` at repo root; README documents the consumer config
 - [ ] `CONTRIBUTING.md` (how to set up dev env, run tests, open PRs)
-- [ ] `SECURITY.md` (how to report vulnerabilities — important for a tool that reads secrets)
-- [ ] `.pre-commit-hooks.yaml` at repo root so downstream users can wire `envguard` into their `.pre-commit-config.yaml` (spec §9 promises this; the YAML file itself is not yet in the repo)
 - [ ] Optional: GitHub issue & PR templates under `.github/`
 - [ ] Optional: `CODE_OF_CONDUCT.md`
 
 ### Publishing pipeline
-- [ ] Add a `release.yml` workflow that builds + publishes to PyPI on tag push (`v*`). Prefer trusted publishing (OIDC) over an API token
-- [ ] Reserve the `envguard` name on PyPI (check availability; if taken, pick a fallback)
-- [ ] Reserve on TestPyPI and dry-run the upload there before going to PyPI proper
-- [ ] Configure GitHub repo secrets / OIDC trust for PyPI
-- [ ] Tag-protection rule on `v*` tags
+- [x] `release.yml` workflow: builds on tag push, publishes to PyPI via OIDC trusted publishing; manual dispatch publishes to TestPyPI
+- [ ] On https://pypi.org and https://test.pypi.org: register a *pending publisher* for the `envguard` project pointing at `FaraiMacheka/envguard` → `release.yml` → environment `pypi` (and `testpypi`)
+- [ ] Create the matching `pypi` and `testpypi` environments in GitHub repo settings (Settings → Environments)
+- [ ] Confirm the name `envguard` is available on PyPI (currently shipping under that name; have a fallback ready if taken)
+- [ ] Tag-protection rule on `v*` tags so only maintainers can trigger a publish
 
 ### Manual release dry-run
 - [ ] In a clean venv: `pip install dist/envguard-1.0.0-py3-none-any.whl`, then run `envguard validate` against the fixture `.env` to confirm the entry point works post-install
 - [ ] Confirm `python -c "from envguard import validate, load_and_validate, compare, scan_secrets"` succeeds — public API is importable from a fresh install
 - [ ] Confirm running on Python 3.8 (the floor) — easiest via `uv` or `pyenv`
-- [ ] Confirm running on a vanilla Windows shell (no ANSI codes leaking through, ASCII markers render)
+- [ ] Trigger `release.yml` with `target=testpypi` and install from TestPyPI before tagging `v1.0.0`
 
 ### Post-release follow-ups (not blockers)
 - [ ] Publish a GitHub Release with notes mirroring the CHANGELOG entry
 - [ ] Add a `docs/` site or expand README with the JSON schema example and `load_and_validate()` usage
 - [ ] Announce — submit to Awesome Python / r/Python / appropriate channels
 - [ ] Open tracking issues for v1.1 spec items not yet implemented (python-dotenv `dotenv_values()` interop, GitHub Actions example workflow as a separate doc)
+- [ ] Fix the known TOML-subset bug: `_strip_toml_inline_comment` is guarded by `_starts_with_quote(raw_line)` which never fires for the schema syntax we accept, so `key = "has # inside"` would be miscut. Either make the comment stripper run unconditionally, or remove the dead branch.
 
 ## Open questions
 
-- Repository URL / owner — needed before packaging metadata can be finalised
-- Real maintainer name + email for `pyproject.toml` `authors`
-- PyPI publishing identity (org account vs. personal)
-- Whether to ship as `1.0.0` or cut a `1.0.0rc1` first via TestPyPI
+- Whether to ship as `1.0.0` directly or cut `1.0.0rc1` first via TestPyPI
+- PyPI publishing identity (personal account `FaraiMacheka` vs. an org)

@@ -85,6 +85,25 @@ Shannon-entropy, blocklist, sequential/repeated/keyboard-walk patterns, and
 all-same-case. Findings come back as `WEAK_SECRET` /
 `PLAINTEXT_SECRET_PATTERN` warnings with HIGH/MEDIUM/LOW severity.
 
+## Pre-commit hook
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/FaraiMacheka/envguard
+    rev: v1.0.0
+    hooks:
+      - id: envguard
+        args: [".env", "--schema", ".env.schema.toml", "--exit-on-fail"]
+```
+
+The hook calls `envguard validate` with the args you supply, so point it
+at whichever `.env` and schema your repo uses.
+
+## Security
+
+For vulnerability reports, see [SECURITY.md](SECURITY.md).
+
 ## License
 
 MIT.

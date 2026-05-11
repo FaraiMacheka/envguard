@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to envguard are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - Unreleased
+
+Initial release.
+
+### Added
+- `validate()` Python API and `envguard validate` CLI subcommand
+- Schema format with TOML and JSON support
+- Ten built-in types: `str`, `int`, `float`, `bool`, `url`, `email`, `list`,
+  `json`, `path`, `uuid`
+- Constraints: `required`, `default`, `description`, `secret`, `choices`,
+  `range`, `schemes`, `min_length`, `max_length`, `must_exist`
+- Five secret-strength heuristics (length, Shannon entropy, blocklist of
+  ~80 known weak values, sequential / repeated / keyboard-walk patterns,
+  all-same-case)
+- `compare()` API and `envguard compare` for drift detection across env files
+- `scan_secrets()` API and `envguard secrets` for standalone secret checks
+- `envguard scaffold` for generating starter schemas from an existing `.env`
+- `load_and_validate()` as a drop-in for `python-dotenv`
+- Terminal output with `NO_COLOR` / `ENVGUARD_FORCE_COLOR` support
+- JSON output (`--format json`) for CI consumption
+- Pre-commit hook support via `.pre-commit-hooks.yaml`
+- CI matrix on Linux (Python 3.8 / 3.10 / 3.12) and Windows (Python 3.12)
+- Test suite at 98% coverage, enforced via `--cov-fail-under=97`
+- `mypy --strict` clean against the public surface
+
+### Exit codes (public contract)
+- `0` — all checks passed
+- `1` — one or more errors
+- `2` — warnings only, no errors
+- `3` — file not found or unreadable
+
+[Unreleased]: https://github.com/FaraiMacheka/envguard/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/FaraiMacheka/envguard/releases/tag/v1.0.0

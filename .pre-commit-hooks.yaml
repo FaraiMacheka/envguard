@@ -1,0 +1,7 @@
+- id: envguard
+  name: envguard
+  description: Validate .env files against a schema (zero runtime deps).
+  entry: envguard validate
+  language: python
+  pass_filenames: false
+  always_run: true

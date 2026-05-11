@@ -1,0 +1,96 @@
+name: Release
+
+# Triggers:
+#   - push of a tag matching v*  -> publish to PyPI
+#   - manual dispatch            -> publish to TestPyPI (or PyPI on demand)
+#
+# Authentication uses PyPI Trusted Publishing (OIDC). Before the first run:
+#   1. Create GitHub environments named "pypi" and "testpypi"
+#      (Settings -> Environments).
+#   2. On https://pypi.org and https://test.pypi.org, add a "pending publisher"
+#      for the envguard project pointing at:
+#        owner       = FaraiMacheka
+#        repository  = envguard
+#        workflow    = release.yml
+#        environment = pypi (or testpypi)
+#   No API tokens or secrets are needed once that's configured.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Where to publish"
+        required: true
+        default: "testpypi"
+        type: choice
+        options:
+          - testpypi
+          - pypi
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build sdist + wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install build tooling
+        run: pip install build
+      - name: Build distributions
+        run: python -m build
+      - name: Inspect built artefacts
+        run: |
+          ls -la dist/
+          python -m zipfile -l dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.target == 'testpypi'
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/envguard
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/envguard
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
