@@ -7,10 +7,13 @@ dependencies — pure Python 3.8+.
 ## Install
 
 ```bash
-pip install envguard
+pip install py-envguard
 # dev tools
 pip install -e .[dev]
 ```
+
+> The PyPI distribution is named **`py-envguard`** (the bare name was
+> taken). The import name and CLI command stay `envguard`.
 
 ## Quick start
 

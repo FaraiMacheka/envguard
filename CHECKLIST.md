@@ -55,16 +55,16 @@ package. Items marked `[x]` are done; `[ ]` are outstanding.
 
 ### Publishing pipeline
 - [x] `release.yml` workflow: builds on tag push, publishes to PyPI via OIDC trusted publishing; manual dispatch publishes to TestPyPI
-- [ ] On https://pypi.org and https://test.pypi.org: register a *pending publisher* for the `envguard` project pointing at `FaraiMacheka/envguard` → `release.yml` → environment `pypi` (and `testpypi`)
+- [x] PyPI distribution name decided: **`py-envguard`** (bare `envguard` was taken). Import name + CLI command stay as `envguard`.
+- [ ] On https://pypi.org and https://test.pypi.org: register a *pending publisher* for the `py-envguard` project pointing at `FaraiMacheka/envguard` → `release.yml` → environment `pypi` (and `testpypi`)
 - [ ] Create the matching `pypi` and `testpypi` environments in GitHub repo settings (Settings → Environments)
-- [ ] Confirm the name `envguard` is available on PyPI (currently shipping under that name; have a fallback ready if taken)
 - [ ] Tag-protection rule on `v*` tags so only maintainers can trigger a publish
 
 ### Manual release dry-run
-- [ ] In a clean venv: `pip install dist/envguard-1.0.0-py3-none-any.whl`, then run `envguard validate` against the fixture `.env` to confirm the entry point works post-install
+- [ ] In a clean venv: `pip install dist/py_envguard-1.0.0-py3-none-any.whl`, then run `envguard validate` against the fixture `.env` to confirm the entry point works post-install
 - [ ] Confirm `python -c "from envguard import validate, load_and_validate, compare, scan_secrets"` succeeds — public API is importable from a fresh install
 - [ ] Confirm running on Python 3.8 (the floor) — easiest via `uv` or `pyenv`
-- [ ] Trigger `release.yml` with `target=testpypi` and install from TestPyPI before tagging `v1.0.0`
+- [ ] Trigger `release.yml` with `target=testpypi` and install with `pip install -i https://test.pypi.org/simple/ py-envguard==1.0.0` before tagging `v1.0.0`
 
 ### Post-release follow-ups (not blockers)
 - [ ] Publish a GitHub Release with notes mirroring the CHANGELOG entry

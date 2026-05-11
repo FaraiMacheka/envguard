@@ -8,11 +8,12 @@ name: Release
 #   1. Create GitHub environments named "pypi" and "testpypi"
 #      (Settings -> Environments).
 #   2. On https://pypi.org and https://test.pypi.org, add a "pending publisher"
-#      for the envguard project pointing at:
-#        owner       = FaraiMacheka
-#        repository  = envguard
-#        workflow    = release.yml
-#        environment = pypi (or testpypi)
+#      for the py-envguard project pointing at:
+#        PyPI project = py-envguard
+#        owner        = FaraiMacheka
+#        repository   = envguard
+#        workflow     = release.yml
+#        environment  = pypi (or testpypi)
 #   No API tokens or secrets are needed once that's configured.
 
 on:
@@ -64,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/envguard
+      url: https://test.pypi.org/p/py-envguard
     permissions:
       id-token: write
     steps:
@@ -85,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/envguard
+      url: https://pypi.org/p/py-envguard
     permissions:
       id-token: write
     steps:

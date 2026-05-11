@@ -3,8 +3,8 @@
 ## Reporting a vulnerability
 
 If you find a security issue in `envguard`, please report it privately
-by emailing **farai.m.macheka@gmail.com** rather than opening a public GitHub
-issue.
+by emailing **farai.m.macheka@gmail.com** rather than opening a public
+GitHub issue.
 
 Please include:
 
