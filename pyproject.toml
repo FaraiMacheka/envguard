@@ -55,7 +55,14 @@ ignore = ["UP006", "UP007", "UP035", "UP045"]
 
 [tool.mypy]
 strict = true
-python_version = "3.8"
+# NOT the package's floor -- the package still supports 3.8 (requires-python).
+# This is the oldest target modern mypy will accept: mypy 2.x refuses
+# python_version < 3.10 (and mypy 1.20 refuses < 3.9), silently falling back
+# to the running interpreter. 3.10 keeps a real guard against 3.11+/3.12-only
+# typing and stdlib APIs. Genuine 3.8 compatibility is enforced elsewhere:
+# ruff target-version = "py38" for syntax, and the Python 3.8 CI test leg for
+# runtime/stdlib behaviour.
+python_version = "3.10"
 files = ["src/envguard"]
 
 [tool.pytest.ini_options]
