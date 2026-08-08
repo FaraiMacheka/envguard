@@ -29,7 +29,9 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "ruff>=0.7", "mypy"]
+# ruff>=0.9 is required, not cosmetic: the UP045 selector in [tool.ruff.lint]
+# was introduced in 0.9.0, and older ruff aborts with "Unknown rule selector".
+dev = ["pytest", "pytest-cov", "ruff>=0.9", "mypy"]
 
 [project.scripts]
 envguard = "envguard.cli:main"
