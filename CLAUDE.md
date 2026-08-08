@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 pip install -e .[dev]                              # install with dev tools (pytest, ruff, mypy)
 pytest                                             # run full test suite
-pytest --cov=envguard --cov-report=term-missing    # tests with coverage (CI uses this)
+pytest --cov=envguard --cov-report=term-missing --cov-fail-under=97  # exactly what CI runs
 pytest tests/test_rules/test_type_rules.py         # single file
 pytest tests/test_rules/test_type_rules.py::test_url_scheme_allowlist  # single test
 ruff check .                                       # lint
@@ -15,7 +15,11 @@ mypy                                               # strict type check (configur
 envguard validate .env --schema .env.schema.toml   # exercise the CLI after install
 ```
 
+CI enforces **97% coverage** (`--cov-fail-under=97`), so a new branch without a test fails the build even when every test passes locally.
+
 Target runtimes are pinned by CI: Linux on Python 3.8 / 3.10 / 3.12 plus Windows on 3.12. Anything you write must run on 3.8.
+
+The CLI has four subcommands — `validate`, `secrets`, `compare`, `scaffold` — all of which accept `--format terminal|json` except `scaffold`, which writes a starter TOML schema to stdout.
 
 ## Architecture
 
@@ -28,16 +32,26 @@ The library is structured as a thin orchestration layer (`validator.py`) over th
 
 Public surface is re-exported from `src/envguard/__init__.py`: `validate`, `load_and_validate`, `compare`, `scan_secrets`, and the result/finding dataclasses. The CLI entry point is wired in `pyproject.toml` as `envguard = "envguard.cli:main"`.
 
+### Packaging identity
+
+The PyPI **distribution** is `dotenv-lint`; the **import package and CLI command** are both `envguard`. `envguard` and its near-variants were unavailable on PyPI, so users `pip install dotenv-lint` but then `import envguard` / run `envguard`. Never rename one to match the other — the split is intentional and documented in `README.md`.
+
 ### Adding a new validation rule
 
 A new type checker is one function in `rules/type_rules.py` returning `CheckResult` plus an entry in the `CHECKERS` dict. A new constraint extends `check_constraints` and adds a field to `SchemaEntry` in `parser.py` (and the corresponding field assignment in `_build_schema`). A new error/warning code only needs to be emitted from the validator — `reporter.py` formats by code-as-string and requires no changes.
 
 ### Exit code contract
 
-The CLI exit codes are part of the public API and asserted by CI/pre-commit users: `0` pass, `1` errors, `2` warnings-only, `3` file unreadable. Don't conflate these — `validator.validate(exit_on_fail=True)` only exits on `1` (errors); warning-only `2` is the CLI's responsibility.
+The CLI exit codes are part of the public API and asserted by CI/pre-commit users: `0` pass, `1` errors, `2` warnings-only, `3` file unreadable. Don't conflate these — `validator.validate(exit_on_fail=True)` only exits on `1` (errors); warning-only `2` is the CLI's responsibility. `3` is produced solely by `cli.main`'s outer `except` block, which converts `FileNotFoundError` / `EnvGuardParseError` / `OSError` into that code — rule and validator modules must let those propagate rather than catching them.
+
+### Releasing
+
+Version strings are duplicated in **four** files and must be bumped together: `pyproject.toml`, `src/envguard/__init__.py` (`__version__`), `src/envguard/cli.py` (`_VERSION`, backs `--version`), and `src/envguard/reporter.py` (`_VERSION`, printed in the terminal header). Also update `CHANGELOG.md` and the `rev:` pin in the `README.md` pre-commit snippet.
+
+Publishing is automated in `.github/workflows/release.yml` via PyPI Trusted Publishing (OIDC) — there are no API tokens. Pushing a `v*` tag publishes to PyPI; a manual `workflow_dispatch` defaults to TestPyPI. Both rely on GitHub environments named `pypi` / `testpypi`.
 
 ## Conventions
 
-- **Python 3.8 compatibility is enforced** by `ruff` (`target-version = "py38"`) and `mypy` (`python_version = "3.8"`). `UP006/UP007/UP035/UP045` are ignored so `typing.List/Dict/Optional/Union` stay — do not switch to PEP 604 `X | Y` or built-in generics.
+- **Python 3.8 compatibility is enforced** by `ruff` (`target-version = "py38"`) and `mypy` (`python_version = "3.8"`). `UP006/UP007/UP035/UP045` are ignored so `typing.List/Dict/Optional/Union` stay (`UP045` requires **ruff >= 0.9** — older ruff aborts the whole run with `Unknown rule selector`, which is why the dev extra pins that floor) — do not switch to PEP 604 `X | Y` or built-in generics in runtime positions. Every module that contains code starts with `from __future__ import annotations`, which is what makes the few lowercase built-in generics that do appear in pure annotations (e.g. `_infer_type() -> tuple[str, str]` in `cli.py`) legal on 3.8; the same syntax outside an annotation would raise at import time on 3.8.
 - **Zero runtime dependencies.** `dependencies = []` in `pyproject.toml` is load-bearing — it's why the TOML subset parser exists. Do not add a runtime dep without a discussion; dev tooling (`pytest`, `ruff`, `mypy`) is fine.
 - **`mypy --strict`** runs in CI against `src/envguard`. New code must type-check cleanly.
