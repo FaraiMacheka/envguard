@@ -109,6 +109,13 @@ at whichever `.env` and schema your repo uses.
 
 For vulnerability reports, see [SECURITY.md](SECURITY.md).
 
+## Support
+
+envguard is free and MIT-licensed. If it saves you time, you can support its
+development with a pay-what-you-want contribution on
+[Gumroad](https://stripedape.gumroad.com/l/kziwy), which also includes a
+quick-start guide.
+
 ## License
 
 MIT.

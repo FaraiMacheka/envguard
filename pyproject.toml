@@ -41,6 +41,7 @@ Homepage = "https://github.com/FaraiMacheka/envguard"
 Repository = "https://github.com/FaraiMacheka/envguard"
 Issues = "https://github.com/FaraiMacheka/envguard/issues"
 Changelog = "https://github.com/FaraiMacheka/envguard/blob/main/CHANGELOG.md"
+Funding = "https://stripedape.gumroad.com/l/kziwy"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/envguard"]
