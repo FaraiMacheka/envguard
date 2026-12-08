@@ -1,7 +1,7 @@
 name: Release
 
 # Triggers:
-#   - push of a tag matching v*  -> publish to PyPI
+#   - push of a tag like v1.2.3  -> publish to PyPI
 #   - manual dispatch            -> publish to TestPyPI (or PyPI on demand)
 #
 # Authentication uses PyPI Trusted Publishing (OIDC). Before the first run:
@@ -19,7 +19,10 @@ name: Release
 on:
   push:
     tags:
-      - "v*"
+      # Full versions only. A bare "v*" would also match the moving major
+      # tag (`v1`) that GitHub Action consumers pin to, and pushing that
+      # must never trigger a PyPI publish.
+      - "v[0-9]+.[0-9]+.[0-9]+"
   workflow_dispatch:
     inputs:
       target:
