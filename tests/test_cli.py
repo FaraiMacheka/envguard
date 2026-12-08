@@ -53,6 +53,18 @@ def test_parse_error_returns_three(
     assert rc == cli.EXIT_IO
 
 
+def test_malformed_json_schema_returns_three(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text("FOO=bar\n", encoding="utf-8")
+    schema = tmp_path / "schema.json"
+    schema.write_text('{"FOO": ', encoding="utf-8")
+    rc = cli.main(["validate", str(env), "--schema", str(schema)])
+    assert rc == cli.EXIT_IO
+    assert "parse error" in capsys.readouterr().err.lower()
+
+
 # ---------------------------------------------------------------------------
 # validate
 # ---------------------------------------------------------------------------

@@ -78,7 +78,7 @@ are post-release follow-ups that did not block v1.0.0.
 - [ ] Add a `docs/` site or expand README with the JSON schema example and `load_and_validate()` usage
 - [ ] Announce — submit to Awesome Python / r/Python / appropriate channels
 - [ ] Open tracking issues for v1.1 spec items not yet implemented (python-dotenv `dotenv_values()` interop, GitHub Actions example workflow as a separate doc)
-- [ ] Fix the known TOML-subset bug: `_strip_toml_inline_comment` is guarded by `_starts_with_quote(raw_line)` which never fires for the schema syntax we accept, so `key = "has # inside"` would be miscut. Either make the comment stripper run unconditionally, or remove the dead branch.
+- [x] Fix the known TOML-subset bug: `_strip_toml_inline_comment` was guarded by `_starts_with_quote(raw_line)` which never fired for the schema syntax we accept, so `key = "has # inside"` was miscut. The comment stripper now runs unconditionally and is escape-aware (fixed after v1.0.0; see `[Unreleased]` in `CHANGELOG.md`).
 
 ## Open questions
 

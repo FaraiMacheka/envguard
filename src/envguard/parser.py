@@ -61,7 +61,9 @@ _LINE_RE = re.compile(
 def parse_env_file(path: Union[str, Path]) -> ParsedEnv:
     """Parse a `.env` file from disk and return the structured contents."""
     p = Path(path)
-    text = p.read_text(encoding="utf-8")
+    # utf-8-sig: Windows editors often prepend a BOM, which would otherwise
+    # glue itself onto the first key.
+    text = p.read_text(encoding="utf-8-sig")
     return parse_env_text(text, source=str(p))
 
 
@@ -118,7 +120,11 @@ def _strip_value(raw: str) -> Tuple[str, bool]:
 
     if raw[0] in ("'", '"'):
         quote = raw[0]
-        end = raw.find(quote, 1)
+        end = _find_string_end(raw, 0)
+        if end == -1:
+            # No escape-aware close (e.g. a Windows path `"C:\dir\"`): fall
+            # back to the first matching quote rather than keeping the quotes.
+            end = raw.find(quote, 1)
         if end == -1:
             return raw, False
         inner = raw[1:end]
@@ -132,6 +138,29 @@ def _strip_value(raw: str) -> Tuple[str, bool]:
             raw = raw[:idx].rstrip()
 
     return raw, False
+
+
+def _find_string_end(text: str, start: int) -> int:
+    """Return the index of the quote closing the string opened at `start`.
+
+    `text[start]` must be `"` or `'`. Double-quoted strings honour backslash
+    escapes (so `\\"` does not close the string and `\\\\` does not escape the
+    quote after it); single-quoted strings are literal. Returns -1 when the
+    string is never closed.
+    """
+    quote = text[start]
+    if quote == "'":
+        return text.find("'", start + 1)
+    i = start + 1
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == '"':
+            return i
+        i += 1
+    return -1
 
 
 def _unescape_double_quoted(s: str) -> str:
@@ -186,9 +215,21 @@ class Schema:
 
 def parse_schema_file(path: Union[str, Path]) -> Schema:
     p = Path(path)
-    text = p.read_text(encoding="utf-8")
-    suffix = p.suffix.lower()
-    raw = json.loads(text) if suffix == ".json" else parse_toml_subset(text)
+    text = p.read_text(encoding="utf-8-sig")
+    if p.suffix.lower() != ".json":
+        return _build_schema(parse_toml_subset(text), source=str(p))
+
+    # json.JSONDecodeError is a ValueError, which the CLI does not map to
+    # exit code 3 -- surface it as a parse error instead of a traceback.
+    try:
+        raw = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise EnvGuardParseError(f"schema {p}: invalid JSON: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise EnvGuardParseError(
+            f"schema {p}: expected a JSON object mapping keys to rules, "
+            f"got {type(raw).__name__}"
+        )
     return _build_schema(raw, source=str(p))
 
 
@@ -254,9 +295,7 @@ def parse_toml_subset(text: str) -> Dict[str, Any]:
     current_table_name: Optional[str] = None
 
     for lineno, raw_line in enumerate(text.splitlines(), start=1):
-        line = raw_line.split("#", 1)[0].strip() if not _starts_with_quote(
-            raw_line
-        ) else _strip_toml_inline_comment(raw_line.strip())
+        line = _strip_toml_inline_comment(raw_line).strip()
         if not line:
             continue
 
@@ -311,26 +350,22 @@ def parse_toml_subset(text: str) -> Dict[str, Any]:
     return result
 
 
-def _starts_with_quote(line: str) -> bool:
-    stripped = line.lstrip()
-    return stripped.startswith('"') or stripped.startswith("'")
-
-
 def _strip_toml_inline_comment(line: str) -> str:
     """Strip a trailing `# ...` comment outside of any quoted string."""
-    in_basic = False
-    in_literal = False
-    for i, ch in enumerate(line):
-        if ch == '"' and not in_literal:
-            if not in_basic:
-                in_basic = True
-            else:
-                if i == 0 or line[i - 1] != "\\":
-                    in_basic = False
-        elif ch == "'" and not in_basic:
-            in_literal = not in_literal
-        elif ch == "#" and not in_basic and not in_literal:
-            return line[:i].rstrip()
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if ch in ('"', "'"):
+            end = _find_string_end(line, i)
+            if end == -1:
+                # Unterminated string: leave the line intact so the value
+                # parser reports it with the full text.
+                return line
+            i = end + 1
+            continue
+        if ch == "#":
+            return line[:i]
+        i += 1
     return line
 
 
@@ -360,20 +395,31 @@ def _parse_toml_value(text: str, lineno: int) -> SchemaValue:
 
 
 def _parse_toml_basic_string(text: str, lineno: int) -> str:
-    if not text.endswith('"') or len(text) < 2:
+    end = _find_string_end(text, 0)
+    if end == -1:
         raise EnvGuardParseError(
             f"schema:{lineno}: unterminated basic string {text!r}"
         )
-    inner = text[1:-1]
-    return _unescape_double_quoted(inner)
+    _reject_trailing_content(text, end, lineno)
+    return _unescape_double_quoted(text[1:end])
 
 
 def _parse_toml_literal_string(text: str, lineno: int) -> str:
-    if not text.endswith("'") or len(text) < 2:
+    end = _find_string_end(text, 0)
+    if end == -1:
         raise EnvGuardParseError(
             f"schema:{lineno}: unterminated literal string {text!r}"
         )
-    return text[1:-1]
+    _reject_trailing_content(text, end, lineno)
+    return text[1:end]
+
+
+def _reject_trailing_content(text: str, end: int, lineno: int) -> None:
+    if end != len(text) - 1:
+        raise EnvGuardParseError(
+            f"schema:{lineno}: unexpected content after string: "
+            f"{text[end + 1:].strip()!r}"
+        )
 
 
 def _parse_toml_array(text: str, lineno: int) -> List[Any]:
@@ -389,8 +435,6 @@ def _parse_toml_array(text: str, lineno: int) -> List[Any]:
     items: List[Any] = []
     buf: List[str] = []
     depth = 0
-    in_basic = False
-    in_literal = False
 
     def flush() -> None:
         token = "".join(buf).strip()
@@ -398,23 +442,28 @@ def _parse_toml_array(text: str, lineno: int) -> List[Any]:
             items.append(_parse_toml_value(token, lineno))
         buf.clear()
 
-    for ch in inner:
-        if ch == '"' and not in_literal:
-            in_basic = not in_basic
-            buf.append(ch)
-        elif ch == "'" and not in_basic:
-            in_literal = not in_literal
-            buf.append(ch)
-        elif ch == "[" and not in_basic and not in_literal:
+    i = 0
+    while i < len(inner):
+        ch = inner[i]
+        if ch in ('"', "'"):
+            # Copy the whole string verbatim so `,`, `[`, `]` and escaped
+            # quotes inside it are never treated as array syntax. An
+            # unterminated string is copied to the end and reported by the
+            # value parser.
+            end = _find_string_end(inner, i)
+            stop = len(inner) if end == -1 else end + 1
+            buf.append(inner[i:stop])
+            i = stop
+            continue
+        if ch == "[":
             depth += 1
-            buf.append(ch)
-        elif ch == "]" and not in_basic and not in_literal:
+        elif ch == "]":
             depth -= 1
-            buf.append(ch)
-        elif ch == "," and depth == 0 and not in_basic and not in_literal:
+        if ch == "," and depth == 0:
             flush()
         else:
             buf.append(ch)
+        i += 1
 
     flush()
     return items

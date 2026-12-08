@@ -302,3 +302,116 @@ def test_toml_array_of_literal_strings() -> None:
 def test_toml_nested_arrays_parse() -> None:
     raw = parse_toml_subset("[A]\nx = [[1, 2], [3]]\n")
     assert raw["A"]["x"] == [[1, 2], [3]]
+
+
+# ---------------------------------------------------------------------------
+# TOML subset — `#` and quotes inside strings (regressions for v1.0.1)
+# ---------------------------------------------------------------------------
+
+
+def test_toml_hash_inside_basic_string_kept() -> None:
+    raw = parse_toml_subset('[A]\ndescription = "see issue #12"\n')
+    assert raw["A"]["description"] == "see issue #12"
+
+
+def test_toml_hash_inside_literal_string_kept() -> None:
+    raw = parse_toml_subset("[A]\ndescription = 'see issue #12'\n")
+    assert raw["A"]["description"] == "see issue #12"
+
+
+def test_toml_hash_inside_array_string_kept() -> None:
+    raw = parse_toml_subset('[A]\nchoices = ["#fff", "#000"]\n')
+    assert raw["A"]["choices"] == ["#fff", "#000"]
+
+
+def test_toml_comment_after_string_containing_hash_stripped() -> None:
+    raw = parse_toml_subset('[A]\ndescription = "a # b"  # trailing\n')
+    assert raw["A"]["description"] == "a # b"
+
+
+def test_toml_comment_after_string_ending_in_escaped_backslash() -> None:
+    raw = parse_toml_subset('[A]\ndefault = "C:\\\\"  # trailing "quoted"\n')
+    assert raw["A"]["default"] == "C:\\"
+
+
+def test_toml_escaped_quote_before_hash_stays_inside_string() -> None:
+    raw = parse_toml_subset('[A]\ndescription = "say \\"hi\\" # not a comment"\n')
+    assert raw["A"]["description"] == 'say "hi" # not a comment'
+
+
+def test_toml_array_item_with_escaped_quote() -> None:
+    raw = parse_toml_subset('[A]\nchoices = ["a\\"b", "c"]\n')
+    assert raw["A"]["choices"] == ['a"b', "c"]
+
+
+def test_toml_content_after_basic_string_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="after string"):
+        parse_toml_subset('[A]\nx = "a" "b"\n')
+
+
+def test_toml_content_after_literal_string_rejected() -> None:
+    with pytest.raises(EnvGuardParseError, match="after string"):
+        parse_toml_subset("[A]\nx = 'a' 'b'\n")
+
+
+# ---------------------------------------------------------------------------
+# .env — escaped quotes inside double-quoted values
+# ---------------------------------------------------------------------------
+
+
+def test_parse_env_double_quoted_escaped_quote_kept() -> None:
+    parsed = parse_env_text('FOO="say \\"hi\\" now"\n')
+    assert parsed.as_dict() == {"FOO": 'say "hi" now'}
+
+
+def test_parse_env_double_quoted_escaped_quote_then_comment() -> None:
+    parsed = parse_env_text('FOO="a\\"b" # trailing\n')
+    assert parsed.as_dict() == {"FOO": 'a"b'}
+
+
+def test_parse_env_double_quoted_trailing_backslash_still_closes() -> None:
+    # Windows paths: `"C:\dir\"` has no escape-aware closing quote, so the
+    # final quote must still be honoured rather than leaking into the value.
+    parsed = parse_env_text('DIR="C:\\dir\\"\n')
+    assert parsed.as_dict() == {"DIR": "C:\\dir\\"}
+
+
+# ---------------------------------------------------------------------------
+# UTF-8 BOM (Windows editors) and malformed JSON schemas
+# ---------------------------------------------------------------------------
+
+
+def test_parse_env_file_ignores_utf8_bom(tmp_path: Path) -> None:
+    env = tmp_path / ".env"
+    env.write_bytes(b"\xef\xbb\xbfFOO=bar\n")
+    assert parse_env_file(env).as_dict() == {"FOO": "bar"}
+
+
+def test_parse_schema_file_toml_ignores_utf8_bom(tmp_path: Path) -> None:
+    schema = tmp_path / "schema.toml"
+    schema.write_bytes(b'\xef\xbb\xbf[FOO]\ntype = "str"\n')
+    assert parse_schema_file(schema).keys() == ["FOO"]
+
+
+def test_parse_schema_file_json_ignores_utf8_bom(tmp_path: Path) -> None:
+    schema = tmp_path / "schema.json"
+    schema.write_bytes(b'\xef\xbb\xbf{"FOO": {"type": "str"}}')
+    assert parse_schema_file(schema).keys() == ["FOO"]
+
+
+def test_parse_schema_file_malformed_json_raises_parse_error(
+    tmp_path: Path,
+) -> None:
+    schema = tmp_path / "schema.json"
+    schema.write_text('{"FOO": ', encoding="utf-8")
+    with pytest.raises(EnvGuardParseError, match="invalid JSON"):
+        parse_schema_file(schema)
+
+
+def test_parse_schema_file_json_non_object_raises_parse_error(
+    tmp_path: Path,
+) -> None:
+    schema = tmp_path / "schema.json"
+    schema.write_text("[1, 2]", encoding="utf-8")
+    with pytest.raises(EnvGuardParseError, match="JSON object"):
+        parse_schema_file(schema)

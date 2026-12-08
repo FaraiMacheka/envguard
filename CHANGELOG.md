@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- TOML schemas: a `#` inside a quoted string (e.g. `description = "see #12"`
+  or `choices = ["#fff"]`) no longer truncates the line and fails with a
+  misleading "unterminated string" error.
+- TOML schemas: an escaped quote inside an array item (`["a\"b", "c"]`) no
+  longer merges the items into one string.
+- TOML schemas: trailing content after a string (`x = "a" "b"`) is now
+  rejected instead of being silently folded into the value.
+- `.env` files: an escaped quote inside a double-quoted value
+  (`FOO="say \"hi\""`) no longer truncates the value at the escape.
+- `.env` and schema files saved with a UTF-8 byte-order mark (common with
+  Windows editors) now parse instead of failing on the first line.
+- JSON schemas: malformed JSON, or a top-level value that is not an object,
+  now reports a parse error with exit code `3` instead of a Python traceback.
+
 ## [1.0.0] - 2026-05-11
 
 Initial release.
