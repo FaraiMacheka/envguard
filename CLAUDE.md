@@ -48,7 +48,13 @@ The CLI exit codes are part of the public API and asserted by CI/pre-commit user
 
 Version strings are duplicated in **four** files and must be bumped together: `pyproject.toml`, `src/envguard/__init__.py` (`__version__`), `src/envguard/cli.py` (`_VERSION`, backs `--version`), and `src/envguard/reporter.py` (`_VERSION`, printed in the terminal header). Also update `CHANGELOG.md` and the `rev:` pin in the `README.md` pre-commit snippet.
 
-Publishing is automated in `.github/workflows/release.yml` via PyPI Trusted Publishing (OIDC) — there are no API tokens. Pushing a `v*` tag publishes to PyPI; a manual `workflow_dispatch` defaults to TestPyPI. Both rely on GitHub environments named `pypi` / `testpypi`.
+Publishing is automated in `.github/workflows/release.yml` via PyPI Trusted Publishing (OIDC) — there are no API tokens. Pushing a full version tag (`v1.2.3`) publishes to PyPI; a manual `workflow_dispatch` defaults to TestPyPI. Both rely on GitHub environments named `pypi` / `testpypi`.
+
+### GitHub Action
+
+`action.yml` at the repo root is a composite action (`uses: FaraiMacheka/envguard@v1`). It installs the envguard source from its own checkout (`$GITHUB_ACTION_PATH`) into a private virtualenv, so the action ref *is* the envguard version — it does not pull from PyPI. Inputs reach the script through `env:`, never by `${{ }}` interpolation inside `run:`; keep it that way, since interpolation would allow shell injection. The CLI's exit-code contract is preserved in the `exit-code` output, but the step itself treats `2` (warnings only) as success unless `fail-on-warnings` is `"true"`. The `action` job in `ci.yml` exercises it via `uses: ./` on Linux, Windows and macOS.
+
+Consumers pin to the moving major tag `v1`, so after each release move it: `git tag -f v1 vX.Y.Z && git push -f origin v1`. The release workflow's tag filter is deliberately `v[0-9]+.[0-9]+.[0-9]+` rather than `v*` so that pushing `v1` can never publish to PyPI — do not loosen it.
 
 ## Conventions
 

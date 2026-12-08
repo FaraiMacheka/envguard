@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- GitHub Action (`action.yml`): `uses: FaraiMacheka/envguard@v1` validates a
+  `.env` file in CI on Linux, macOS and Windows runners. Warnings alone do
+  not fail the step unless `fail-on-warnings` is `"true"`.
+- `Funding` project URL and a Support section in the README.
+
+### Changed
+- The release workflow now publishes only on full version tags (`v1.2.3`),
+  so the moving `v1` tag used by the Action cannot trigger a PyPI publish.
+
 ## [1.0.1] - 2026-12-08
 
 ### Fixed

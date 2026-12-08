@@ -105,6 +105,40 @@ repos:
 The hook calls `envguard validate` with the args you supply, so point it
 at whichever `.env` and schema your repo uses.
 
+## GitHub Action
+
+```yaml
+# .github/workflows/env.yml
+name: Check env
+on: [push, pull_request]
+
+jobs:
+  envguard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: FaraiMacheka/envguard@v1
+        with:
+          env-file: .env.example
+          schema: .env.schema.toml
+          no-secrets: "true"
+```
+
+| Input              | Default    | Meaning                                                        |
+|--------------------|------------|----------------------------------------------------------------|
+| `env-file`         | `.env`     | File to validate                                               |
+| `schema`           | *(none)*   | Schema path; leave empty to run secret checks only             |
+| `strict`           | `false`    | Fail on keys the schema does not declare                       |
+| `no-secrets`       | `false`    | Skip secret-strength checks (handy for example files)          |
+| `fail-on-warnings` | `false`    | Fail the step on warnings alone (exit code 2)                  |
+| `format`           | `terminal` | `terminal` or `json`                                           |
+
+The step fails on errors (exit code 1) and unreadable files (exit code 3).
+Warnings alone do not fail it unless `fail-on-warnings` is `"true"`. The raw
+exit code is available as the `exit-code` output. The action runs on Linux,
+macOS and Windows runners and installs envguard into its own virtualenv, so
+it does not touch your job's Python environment.
+
 ## Security
 
 For vulnerability reports, see [SECURITY.md](SECURITY.md).

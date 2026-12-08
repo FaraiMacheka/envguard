@@ -58,3 +58,45 @@ jobs:
         run: pip install -e ".[dev]"
       - name: pytest
         run: pytest --cov=envguard --cov-report=term-missing --cov-fail-under=97
+
+  # Exercises action.yml exactly as a consumer would (`uses: ./`).
+  action:
+    name: Action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Valid fixture passes
+        id: ok
+        uses: ./
+        with:
+          env-file: tests/fixtures/valid.env
+          schema: tests/fixtures/schema.toml
+      - name: Invalid fixture fails
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          env-file: tests/fixtures/invalid.env
+          schema: tests/fixtures/schema.toml
+      - name: Warnings alone do not fail by default
+        id: warn
+        uses: ./
+        with:
+          env-file: tests/fixtures/invalid.env
+      - name: Assert outcomes
+        shell: bash
+        env:
+          OK_CODE: ${{ steps.ok.outputs.exit-code }}
+          BAD_OUTCOME: ${{ steps.bad.outcome }}
+          BAD_CODE: ${{ steps.bad.outputs.exit-code }}
+          WARN_CODE: ${{ steps.warn.outputs.exit-code }}
+        run: |
+          echo "ok=$OK_CODE bad=$BAD_OUTCOME/$BAD_CODE warn=$WARN_CODE"
+          test "$OK_CODE" = "0"
+          test "$BAD_OUTCOME" = "failure"
+          test "$BAD_CODE" = "1"
+          test "$WARN_CODE" = "2"

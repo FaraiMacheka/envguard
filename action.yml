@@ -1,0 +1,86 @@
+name: "envguard - validate .env files"
+description: "Validate a .env file against a schema and flag weak secrets. Pure Python, zero dependencies."
+author: "Farai Macheka"
+
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  env-file:
+    description: "Path to the .env file to validate."
+    required: false
+    default: ".env"
+  schema:
+    description: "Path to the schema (.toml or .json). Leave empty to run secret checks only."
+    required: false
+    default: ""
+  strict:
+    description: "Set to 'true' to fail on keys the schema does not declare."
+    required: false
+    default: "false"
+  no-secrets:
+    description: "Set to 'true' to skip secret-strength checks (useful for example files with placeholder values)."
+    required: false
+    default: "false"
+  fail-on-warnings:
+    description: "Set to 'true' to fail the step when there are warnings but no errors (envguard exit code 2)."
+    required: false
+    default: "false"
+  format:
+    description: "Output format: 'terminal' or 'json'."
+    required: false
+    default: "terminal"
+
+outputs:
+  exit-code:
+    description: "envguard's own exit code: 0 pass, 1 errors, 2 warnings only, 3 file unreadable."
+    value: ${{ steps.validate.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    # Installs the envguard source that ships with this action ref, so
+    # `uses: ...@v1.2.3` always runs exactly that version. It goes into a
+    # private virtualenv so the job's own Python environment is untouched.
+    - name: Install envguard
+      id: install
+      shell: bash
+      run: |
+        set -euo pipefail
+        py="$(command -v python3 || command -v python)"
+        venv="${RUNNER_TEMP}/envguard-action-venv"
+        "$py" -m venv "$venv"
+        if [ -d "$venv/Scripts" ]; then bin="$venv/Scripts"; else bin="$venv/bin"; fi
+        "$bin/python" -m pip install --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"
+        echo "envguard=$bin/envguard" >> "$GITHUB_OUTPUT"
+
+    # Inputs are passed through the environment, never interpolated into the
+    # script, so a hostile path or value cannot inject shell commands.
+    - name: Validate
+      id: validate
+      shell: bash
+      env:
+        ENVGUARD: ${{ steps.install.outputs.envguard }}
+        INPUT_ENV_FILE: ${{ inputs.env-file }}
+        INPUT_SCHEMA: ${{ inputs.schema }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_NO_SECRETS: ${{ inputs.no-secrets }}
+        INPUT_FAIL_ON_WARNINGS: ${{ inputs.fail-on-warnings }}
+        INPUT_FORMAT: ${{ inputs.format }}
+      run: |
+        set -uo pipefail
+        args=(validate "$INPUT_ENV_FILE" --format "$INPUT_FORMAT")
+        if [ -n "$INPUT_SCHEMA" ]; then args+=(--schema "$INPUT_SCHEMA"); fi
+        if [ "$INPUT_STRICT" = "true" ]; then args+=(--strict); fi
+        if [ "$INPUT_NO_SECRETS" = "true" ]; then args+=(--no-secrets); fi
+
+        code=0
+        "$ENVGUARD" "${args[@]}" || code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+
+        if [ "$code" -eq 2 ] && [ "$INPUT_FAIL_ON_WARNINGS" != "true" ]; then
+          echo "::warning title=envguard::Warnings found (exit code 2). Not failing because fail-on-warnings is not 'true'."
+          exit 0
+        fi
+        exit "$code"
