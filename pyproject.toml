@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dotenv-lint"
-version = "1.0.0"
+version = "1.0.1"
 description = "Validate .env files against a schema with secret strength checking"
 readme = "README.md"
 license = { text = "MIT" }

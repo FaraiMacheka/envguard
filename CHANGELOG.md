@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-08
+
 ### Fixed
 - TOML schemas: a `#` inside a quoted string (e.g. `description = "see #12"`
   or `choices = ["#fff"]`) no longer truncates the line and fails with a
@@ -53,5 +55,6 @@ Initial release.
 - `2` — warnings only, no errors
 - `3` — file not found or unreadable
 
-[Unreleased]: https://github.com/FaraiMacheka/envguard/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/FaraiMacheka/envguard/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/FaraiMacheka/envguard/releases/tag/v1.0.1
 [1.0.0]: https://github.com/FaraiMacheka/envguard/releases/tag/v1.0.0
