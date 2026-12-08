@@ -15,7 +15,7 @@ from .parser import EnvEntry, EnvGuardParseError, parse_env_file
 from .reporter import print_result, render_drift, supports_color
 from .validator import compare, scan_secrets, validate
 
-_VERSION = "1.0.1"
+_VERSION = "1.0.2"
 EXIT_OK = 0
 EXIT_ERRORS = 1
 EXIT_WARNINGS = 2

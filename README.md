@@ -96,7 +96,7 @@ all-same-case. Findings come back as `WEAK_SECRET` /
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/FaraiMacheka/envguard
-    rev: v1.0.1
+    rev: v1.0.2
     hooks:
       - id: envguard
         args: [".env", "--schema", ".env.schema.toml", "--exit-on-fail"]

@@ -16,7 +16,7 @@ _YELLOW = "\033[33m"
 _GREEN = "\033[32m"
 _DIM = "\033[2m"
 
-_VERSION = "1.0.1"
+_VERSION = "1.0.2"
 
 
 def supports_color(stream: Optional[IO[str]] = None) -> bool:
